@@ -68,10 +68,19 @@ void main() {
       (_) async => http.Response(responseBody, 200),
     );
 
-    expect(
-      () => service.getNearbyTheatres(latitude: 0, longitude: 0),
-      throwsA(isA<TheatreServiceException>()),
-    );
+    try {
+      await service.getNearbyTheatres(latitude: 0, longitude: 0);
+      fail('Expected TheatreServiceException');
+    } on TheatreServiceException catch (e) {
+      // Assert the exact original status-check message, not just a substring: the
+      // generic parse-failure catch wraps exceptions as 'Failed to parse ...: $e',
+      // and since $e stringifies to the original message, a substring check like
+      // contains('REQUEST_DENIED') would still pass even if re-wrapped. Pinning the
+      // full message (and rejecting the "Failed to parse" wrapper text) ensures this
+      // test fails if the rethrow guard is ever removed.
+      expect(e.message, 'Places API returned status REQUEST_DENIED');
+      expect(e.message, isNot(contains('Failed to parse')));
+    }
   });
 
   test('throws TheatreServiceException on a non-200 HTTP response', () async {

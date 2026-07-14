@@ -56,6 +56,7 @@ class TheatreService {
       final results = body['results'] as List<dynamic>? ?? [];
       return results.map((r) => Theatre.fromJson(r as Map<String, dynamic>)).toList();
     } on TheatreServiceException {
+      // Avoid re-wrapping our own status-check exception as a generic parse failure.
       rethrow;
     } catch (e) {
       throw TheatreServiceException(
