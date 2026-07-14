@@ -5,7 +5,10 @@ import '../models/movie_details.dart';
 
 class MovieServiceException implements Exception {
   final String message;
-  MovieServiceException(this.message);
+  final int? statusCode;
+  final String? endpoint;
+
+  MovieServiceException(this.message, {this.statusCode, this.endpoint});
 
   @override
   String toString() => message;
@@ -28,12 +31,22 @@ class MovieService {
 
     if (response.statusCode != 200) {
       throw MovieServiceException(
-          'Failed to load now playing movies (status ${response.statusCode})');
+        'Failed to load now playing movies (status ${response.statusCode})',
+        statusCode: response.statusCode,
+        endpoint: '/movie/now_playing',
+      );
     }
 
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final results = body['results'] as List<dynamic>? ?? [];
-    return results.map((m) => Movie.fromJson(m as Map<String, dynamic>)).toList();
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final results = body['results'] as List<dynamic>? ?? [];
+      return results.map((m) => Movie.fromJson(m as Map<String, dynamic>)).toList();
+    } catch (e) {
+      throw MovieServiceException(
+        'Failed to parse now playing movies response',
+        endpoint: '/movie/now_playing',
+      );
+    }
   }
 
   Future<MovieDetails> getMovieDetails(int movieId) async {
@@ -46,10 +59,20 @@ class MovieService {
 
     if (response.statusCode != 200) {
       throw MovieServiceException(
-          'Failed to load movie details for id $movieId (status ${response.statusCode})');
+        'Failed to load movie details for id $movieId (status ${response.statusCode})',
+        statusCode: response.statusCode,
+        endpoint: '/movie/$movieId',
+      );
     }
 
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    return MovieDetails.fromJson(body);
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      return MovieDetails.fromJson(body);
+    } catch (e) {
+      throw MovieServiceException(
+        'Failed to parse movie details response for id $movieId',
+        endpoint: '/movie/$movieId',
+      );
+    }
   }
 }

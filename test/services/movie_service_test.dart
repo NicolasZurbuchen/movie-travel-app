@@ -58,6 +58,14 @@ void main() {
 
       expect(() => service.getNowPlaying('US'), throwsA(isA<MovieServiceException>()));
     });
+
+    test('throws MovieServiceException when the 200 response body is not valid JSON', () async {
+      when(() => client.get(any())).thenAnswer(
+        (_) async => http.Response('not valid json', 200),
+      );
+
+      expect(() => service.getNowPlaying('US'), throwsA(isA<MovieServiceException>()));
+    });
   });
 
   group('getMovieDetails', () {
@@ -117,6 +125,14 @@ void main() {
     test('throws MovieServiceException on a non-200 response', () async {
       when(() => client.get(any())).thenAnswer(
         (_) async => http.Response('not found', 404),
+      );
+
+      expect(() => service.getMovieDetails(42), throwsA(isA<MovieServiceException>()));
+    });
+
+    test('throws MovieServiceException when the 200 response body is not valid JSON', () async {
+      when(() => client.get(any())).thenAnswer(
+        (_) async => http.Response('not valid json', 200),
       );
 
       expect(() => service.getMovieDetails(42), throwsA(isA<MovieServiceException>()));
